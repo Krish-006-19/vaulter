@@ -342,6 +342,7 @@ app.get("/", (_req, res) => res.sendFile(path.join(APP_ROOT, "control.html")));
 app.get("/healthz", (_req, res) => res.json({
   ok: true,
   service: "ghost-vault-control",
+  build: process.env.GHOST_BUILD_SHA || "unknown",
   capabilities: { lanHelperProtocol: 1 },
 }));
 
