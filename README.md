@@ -111,7 +111,11 @@ irm https://raw.githubusercontent.com/Krish-006-19/vaulter/main/scripts/start-va
 curl -fsSL https://raw.githubusercontent.com/Krish-006-19/vaulter/main/scripts/start-vaulter-lan.sh | sh
 ```
 
-Both launchers check the local controller, verify that it supports LAN-helper heartbeat protocol v1, detect the host operating system and CPU architecture, download the matching helper from the latest GitHub Release, verify its SHA-256 against `SHA256SUMS`, and start it. Users do not need Go installed. Keep the terminal open while using Vaulter. The launchers do not recreate or modify the Docker container or its data volume. Press Ctrl+C to stop only the helper.
+Both launchers check the local controller, verify that it supports LAN-helper heartbeat protocol v1, detect the host operating system and CPU architecture, download the matching helper from the latest GitHub Release, verify its SHA-256 against `SHA256SUMS`, and start it. Users do not need Go installed. The launchers do not recreate or modify the Docker container or its data volume.
+
+On **Windows**, the launcher also verifies that Docker publishes dashboard port 6060 beyond localhost, installs a Windows Firewall rule for inbound TCP 6060 restricted to `LocalSubnet` and the **Private** (or Domain) profile, then starts the helper as a hidden background process. It survives closing the PowerShell window. If Windows marks the active network as Public, the launcher asks before changing that network to Private; only confirm this on a trusted home network. Helper output is saved under `%LOCALAPPDATA%\\Vaulter\\logs`. The displayed process ID can be used with `Stop-Process -Id <PID>` to stop it.
+
+On **macOS and Linux**, keep the terminal open while using Vaulter; press Ctrl+C to stop the helper. Neither launcher changes or deletes the Docker data volume.
 
 If a launcher reports that the controller is outdated, the running Docker image predates the LAN-helper heartbeat API. Update/recreate that container using the latest image and the same `ghost-vault-data` volume, following the **Build and replace locally** steps above. Do not delete the volume or use `docker compose down -v`; the updated helper cannot register an address with an older controller.
 
@@ -136,7 +140,7 @@ For a native (non-Docker) installation, the controller detects private IPv4 addr
 ### If another device cannot connect
 
 - The phone and host must be on the same private LAN. Guest Wi-Fi or router/AP client isolation can block device-to-device traffic.
-- Allow inbound TCP port 6060 for Docker Desktop/Ghost Vault on the host's **Private** network profile. The Control Panel port 6061 must remain host-only.
+- On Windows, the PowerShell LAN-helper launcher creates an inbound TCP 6060 rule restricted to the local subnet and the host's **Private** network profile. The Control Panel port 6061 must remain host-only. On macOS/Linux, configure the host firewall to allow TCP 6060 on the trusted LAN only.
 - On Linux, Docker configures firewall rules for published ports. UFW may not behave as expected with Docker-published ports; review the active Docker firewall backend rather than assuming a generic UFW rule is sufficient.
 - QR generation only proves that Ghost Vault has an address to advertise. It does not prove that the host firewall or router permits another device to reach that address.
 
