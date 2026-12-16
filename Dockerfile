@@ -14,12 +14,14 @@ RUN npm run build
 # Runtime: one always-on controller process and an on-demand Vault child process.
 FROM node:22-bookworm-slim AS runner
 WORKDIR /app
+ARG GHOST_BUILD_SHA=unknown
 ENV NODE_ENV=production \
     CONTROL_PORT=6061 \
     VAULT_PORT=6060 \
     DISCOVERY_PORT=41234 \
     GHOST_DATA_DIR=/app/data \
-    GHOST_DOCKERIZED=1
+    GHOST_DOCKERIZED=1 \
+    GHOST_BUILD_SHA=${GHOST_BUILD_SHA}
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates python3 make g++ && rm -rf /var/lib/apt/lists/*
 COPY package*.json .npmrc ./
 RUN npm ci --omit=dev
