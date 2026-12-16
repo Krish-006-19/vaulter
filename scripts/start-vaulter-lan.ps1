@@ -49,9 +49,14 @@ else {
 
 Write-Host "[3/5] Preparing the Windows firewall rule..."
 try {
+    $physicalInterfaceIndexes = @(Get-NetAdapter -Physical -ErrorAction Stop |
+        Where-Object { $_.Status -eq "Up" } |
+        Select-Object -ExpandProperty ifIndex)
+    if ($physicalInterfaceIndexes.Count -eq 0) { throw "No active physical Wi-Fi/Ethernet adapter was found." }
     $defaultRoute = Get-NetRoute -AddressFamily IPv4 -DestinationPrefix "0.0.0.0/0" -ErrorAction Stop |
+        Where-Object { $physicalInterfaceIndexes -contains $_.InterfaceIndex } |
         Sort-Object RouteMetric | Select-Object -First 1
-    if (-not $defaultRoute) { throw "No active IPv4 default route was found. Connect to home Wi-Fi or Ethernet." }
+    if (-not $defaultRoute) { throw "No IPv4 default route was found on a physical Wi-Fi/Ethernet adapter. Check your home network connection." }
     $networkProfile = Get-NetConnectionProfile -InterfaceIndex $defaultRoute.InterfaceIndex -ErrorAction Stop |
         Select-Object -First 1
     if (-not $networkProfile) { throw "Windows could not identify the active network profile." }
