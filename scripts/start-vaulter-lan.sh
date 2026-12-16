@@ -38,6 +38,11 @@ case "$HEALTH_RESPONSE" in
   *) fail "The control panel health endpoint did not return ok: true." ;;
 esac
 
+case "$HEALTH_RESPONSE" in
+  *'"lanHelperProtocol":1'*) ;;
+  *) fail "The running Vaulter Docker image is outdated and does not support LAN-helper heartbeats. Update/recreate the container with the latest Vaulter image, keeping the existing ghost-vault-data volume attached. Do NOT remove the volume. See the Build and replace locally section in https://github.com/Krish-006-19/vaulter#run-the-published-docker-image." ;;
+esac
+
 OS_NAME="$(uname -s)"
 MACHINE="$(uname -m)"
 

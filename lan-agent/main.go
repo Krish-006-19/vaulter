@@ -19,10 +19,46 @@ const defaultControlURL = "http://127.0.0.1:6061"
 
 var virtualInterfaceName = regexp.MustCompile(`(?i)(^lo$|docker|veth|virbr|bridge|vmnet|virtualbox|vbox|wsl|hyper-v|tailscale|zerotier|wireguard|(^|[^a-z])(tun|tap|utun)[0-9]*|vpn)`)
 
+type controllerHealth struct {
+	OK           bool `json:"ok"`
+	Capabilities struct {
+		LanHelperProtocol int `json:"lanHelperProtocol"`
+	} `json:"capabilities"`
+}
+
 type addressCandidate struct {
 	ip      net.IP
 	name    string
 	isRoute bool
+}
+
+// checkControllerCompatibility prevents a current helper from silently polling
+// an old Docker image whose health endpoint exists but whose heartbeat API does not.
+func checkControllerCompatibility(client *http.Client, controlURL string) error {
+	url := strings.TrimRight(controlURL, "/") + "/healthz"
+	req, err := http.NewRequest(http.MethodGet, url, nil)
+	if err != nil {
+		return fmt.Errorf("build controller compatibility request: %w", err)
+	}
+	response, err := client.Do(req)
+	if err != nil {
+		return fmt.Errorf("cannot check the local Vaulter controller at %s: %w", url, err)
+	}
+	defer response.Body.Close()
+	if response.StatusCode < 200 || response.StatusCode >= 300 {
+		return fmt.Errorf("controller health check failed (HTTP %d)", response.StatusCode)
+	}
+	var health controllerHealth
+	if err := json.NewDecoder(response.Body).Decode(&health); err != nil {
+		return fmt.Errorf("controller returned an unreadable health response: %w", err)
+	}
+	if !health.OK {
+		return fmt.Errorf("the Vaulter controller at %s is not healthy", controlURL)
+	}
+	if health.Capabilities.LanHelperProtocol < 1 {
+		return fmt.Errorf("the Vaulter controller at %s is outdated and does not support LAN-helper heartbeats; update/recreate the Docker container with the latest Vaulter image while keeping the existing ghost-vault-data volume attached (do not remove the volume)", controlURL)
+	}
+	return nil
 }
 
 func isPrivateIPv4(ip net.IP) bool {
@@ -141,6 +177,10 @@ func main() {
 	}
 
 	client := &http.Client{Timeout: 4 * time.Second}
+	if err := checkControllerCompatibility(client, *controlURL); err != nil {
+		log.Fatal(err)
+	}
+
 	lastAddress := ""
 	hasPublished := false
 	log.Printf("Ghost Vault LAN helper started. It checks the host network every %s and refreshes the controller heartbeat.", *interval)

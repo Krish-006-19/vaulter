@@ -2,6 +2,8 @@ package main
 
 import (
 	"net"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 )
 
@@ -56,5 +58,34 @@ func TestSelectLANIPv4PrefersRouteEvenWhenSubnetPriorityDiffers(t *testing.T) {
 func TestSelectLANIPv4NoCandidates(t *testing.T) {
 	if got := selectLANIPv4(nil); got != "" {
 		t.Fatalf("selectLANIPv4(nil) = %q, want empty string", got)
+	}
+}
+
+
+func TestCheckControllerCompatibility(t *testing.T) {
+	tests := []struct {
+		name       string
+		statusCode int
+		body       string
+		wantErr    bool
+	}{
+		{"current controller", http.StatusOK, `{"ok":true,"capabilities":{"lanHelperProtocol":1}}`, false},
+		{"old controller", http.StatusOK, `{"ok":true,"service":"ghost-vault-control"}`, true},
+		{"unhealthy controller", http.StatusOK, `{"ok":false,"capabilities":{"lanHelperProtocol":1}}`, true},
+		{"health endpoint failure", http.StatusServiceUnavailable, `{"ok":false}`, true},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(test.statusCode)
+				_, _ = w.Write([]byte(test.body))
+			}))
+			defer server.Close()
+			err := checkControllerCompatibility(server.Client(), server.URL)
+			if (err != nil) != test.wantErr {
+				t.Fatalf("checkControllerCompatibility() error = %v, wantErr %v", err, test.wantErr)
+			}
+		})
 	}
 }

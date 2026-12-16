@@ -339,7 +339,11 @@ app.get("/api/control/qr", async (_req, res) => {
 app.get("/control.css", (_req, res) => res.sendFile(path.join(APP_ROOT, "control.css")));
 app.get("/control.js", (_req, res) => res.type("application/javascript").sendFile(path.join(APP_ROOT, "control.js")));
 app.get("/", (_req, res) => res.sendFile(path.join(APP_ROOT, "control.html")));
-app.get("/healthz", (_req, res) => res.json({ ok: true, service: "ghost-vault-control" }));
+app.get("/healthz", (_req, res) => res.json({
+  ok: true,
+  service: "ghost-vault-control",
+  capabilities: { lanHelperProtocol: 1 },
+}));
 
 server.listen(CONTROL_PORT, "0.0.0.0", () => {
   console.log("\n👻 GHOST VAULT CONTROL PANEL");

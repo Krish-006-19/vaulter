@@ -12,12 +12,20 @@ Write-Host ""
 Write-Host "[1/4] Checking the local Vaulter control panel..."
 try {
     $health = Invoke-RestMethod -Uri "$ControlUrl/healthz" -TimeoutSec 4
-    if (-not $health.ok) {
-        throw "The control panel health check did not return ok."
-    }
 }
 catch {
-    throw "Cannot reach $ControlUrl. Start your existing ghost-vault Docker container first. Your container must publish -p 127.0.0.1:6061:6061. Details: $($_.Exception.Message)"
+    throw "Cannot reach $ControlUrl. Start your existing Vaulter Docker container first. Your container must publish -p 127.0.0.1:6061:6061. Details: $($_.Exception.Message)"
+}
+
+if (-not $health.ok) {
+    throw "The Vaulter control panel health check failed. Check the Docker container logs with: docker logs ghost-vault"
+}
+$helperProtocol = 0
+if ($health.capabilities -and $null -ne $health.capabilities.lanHelperProtocol) {
+    $helperProtocol = [int]$health.capabilities.lanHelperProtocol
+}
+if ($helperProtocol -lt 1) {
+    throw "Your running Vaulter Docker image is outdated and does not support LAN-helper heartbeats. Update/recreate the container with the latest Vaulter image, keeping the existing ghost-vault-data volume attached. Do NOT remove the volume. See the Build and replace locally section in https://github.com/Krish-006-19/vaulter#run-the-published-docker-image."
 }
 
 $architecture = $env:PROCESSOR_ARCHITEW6432

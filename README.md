@@ -111,7 +111,9 @@ irm https://raw.githubusercontent.com/Krish-006-19/vaulter/main/scripts/start-va
 curl -fsSL https://raw.githubusercontent.com/Krish-006-19/vaulter/main/scripts/start-vaulter-lan.sh | sh
 ```
 
-Both launchers check the local controller, detect the host operating system and CPU architecture, download the matching helper from the latest GitHub Release, verify its SHA-256 against `SHA256SUMS`, and start it. Users do not need Go installed. Keep the terminal open while using Vaulter. The launchers do not recreate or modify the Docker container or its data volume. Press Ctrl+C to stop only the helper.
+Both launchers check the local controller, verify that it supports LAN-helper heartbeat protocol v1, detect the host operating system and CPU architecture, download the matching helper from the latest GitHub Release, verify its SHA-256 against `SHA256SUMS`, and start it. Users do not need Go installed. Keep the terminal open while using Vaulter. The launchers do not recreate or modify the Docker container or its data volume. Press Ctrl+C to stop only the helper.
+
+If a launcher reports that the controller is outdated, the running Docker image predates the LAN-helper heartbeat API. Update/recreate that container using the latest image and the same `ghost-vault-data` volume, following the **Build and replace locally** steps above. Do not delete the volume or use `docker compose down -v`; the updated helper cannot register an address with an older controller.
 
 
 

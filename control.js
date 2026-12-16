@@ -42,9 +42,20 @@ const LAN_HELPER_SETUPS = {
   }
 };
 
+const LAN_HELPER_OS_STORAGE_KEY = "vaulter:lan-helper-os";
+try {
+  const savedOS = window.localStorage.getItem(LAN_HELPER_OS_STORAGE_KEY);
+  if (LAN_HELPER_SETUPS[savedOS]) $("lan-helper-os").value = savedOS;
+} catch {
+  // Browser storage may be unavailable in private or restricted contexts.
+}
+
 function configureLanHelperInstructions() {
   const selectedOS = $("lan-helper-os").value;
   const setup = LAN_HELPER_SETUPS[selectedOS];
+  if (setup) {
+    try { window.localStorage.setItem(LAN_HELPER_OS_STORAGE_KEY, selectedOS); } catch {}
+  }
   $("lan-helper-instructions").textContent = setup
     ? setup.instructions
     : "Select the operating system of the computer hosting Docker. Then copy the command and run it in that computer's terminal.";
@@ -56,6 +67,8 @@ function configureLanHelperInstructions() {
     ? "Copy " + setup.name + " command"
     : "Copy setup command";
 }
+
+configureLanHelperInstructions();
 
 function render(data) {
   const vault = data.vault;
